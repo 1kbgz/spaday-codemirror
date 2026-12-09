@@ -604,3 +604,34 @@ test("reports mapped and assigned selections without emitting user edits", async
     userEvents: [],
   });
 });
+
+test("styles an editor slotted into a shadow root", async ({ page }) => {
+  // A page with no other editor, which would already have styled the document
+  await page.route("**/dist/blank.html", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: '<script type="module" src="./cdn/index.js"></script>',
+    }),
+  );
+  await page.goto("/dist/blank.html");
+  await page.waitForFunction(() => customElements.get("spaday-codemirror"));
+  const styles = await page.evaluate(() => {
+    class SlotHost extends HTMLElement {
+      constructor() {
+        super();
+        this.attachShadow({ mode: "open" }).innerHTML = "<slot></slot>";
+      }
+    }
+    customElements.define("slot-host", SlotHost);
+    const host = document.createElement("slot-host");
+    const el = document.createElement("spaday-codemirror");
+    el.style.height = "200px";
+    host.append(el);
+    document.body.replaceChildren(host);
+    return {
+      editor: getComputedStyle(el.querySelector(".cm-editor")).display,
+      scroller: getComputedStyle(el.querySelector(".cm-scroller")).overflowY,
+    };
+  });
+  expect(styles).toEqual({ editor: "flex", scroller: "auto" });
+});
