@@ -431,7 +431,12 @@ export class SpadayCodeMirror extends HTMLElement {
     for (const name of PROPERTIES) this._upgradeProperty(name);
     this.dataset.theme = this._theme;
     if (!this._view) {
-      this._view = new EditorView({ state: this._createState(), parent: this });
+      // Without `root`, CodeMirror follows the slot into a shadow host and mounts its styles there
+      this._view = new EditorView({
+        state: this._createState(),
+        parent: this,
+        root: this.getRootNode() as Document | ShadowRoot,
+      });
       if (this._remoteCursors.length)
         this._view.dispatch({
           effects: setRemoteCursors.of(this._remoteCursors),
